@@ -1,0 +1,2 @@
+timestamp_utc,dataset_size,course_id,no_cache_avg_ms,no_cache_p50_ms,cold_miss_ms,warm_hit_avg_ms,warm_hit_p50_ms,after_post_cache_header
+2026-12-28T17:49:03.042426+00:00,10000,CS101,33.99,30.85,26.45,16.06,8.42,MISS
