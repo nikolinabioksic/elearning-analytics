@@ -1,13 +1,114 @@
 # E-Learning Analytics (FastAPI + MongoDB + Redis)
 
-Kontejnerizirani sustav za analitiku e-learning aktivnosti s MongoDB-om (agregacije i složeni indeksi), Redisom (cache-aside, TTL i invalidacija verzijom ključa) te *graceful fallback* mehanizmom pri prekidu rada Redisa.
+Kontejnerizirani sustav za analitiku e-learning aktivnosti izgrađen s **FastAPI**, **MongoDB 7.0** i **Redis 7.2-alpine**. Sustav podržava agregacijske upite, složene indekse, *cache-aside* predmemoriranje s TTL-om i invalidacijom verzijom ključa te *graceful fallback* mehanizam pri prekidu rada Redisa[cite: 3, 7].
 
-## Servisi
-- **API:** FastAPI (`app/main.py`) — `POST /activities`, `GET /health`, `GET /analytics/course-activity`, `GET /analytics/quiz-performance`, `GET /analytics/inactive-students`
-- **Baza:** MongoDB 7.0 (`elearning_mongo`)
-- **Predmemorija:** Redis 7.2-alpine (`elearning_redis`), zaglavlje `X-Cache` (`MISS`, `HIT`, `BYPASS-REDIS-DOWN`)
+## Opis arhitekture
 
-## Pokretanje
-```bash
-docker compose up -d --build
-docker compose ps
+Sustav se sastoji od tri servisa orkestrirana putem `docker-compose.yml`:
+
+- **API (`app/main.py` — FastAPI):** Izlaže endpointe `POST /activities`, `GET /health`, `GET /analytics/course-activity`, `GET /analytics/quiz-performance` i `GET /analytics/inactive-students`[cite: 3].
+- **Baza podataka (`elearning_mongo` — MongoDB 7.0):** Pohranjuje zapise aktivnosti (uključujući skupove testnih podataka do 500k zapisa) te izvršava agregacije i indeksirane upite[cite: 3].
+- **Predmemorija (`elearning_redis` — Redis 7.2-alpine):** Smanjuje latenciju ponavljanih upita (*warm hit*), briše/invalidira zastarjele ključeve nakon `POST /activities` i vraća zaglavlje `X-Cache` (`MISS`, `HIT`, `BYPASS-REDIS-DOWN`)[cite: 3].
+
+Struktura repozitorija:
+
+```text
+elearning-analytics/
+├── app/                  # FastAPI aplikacija i logika pristupa MongoDB/Redis
+├── scripts/              # Skripte za generiranje podataka i benchmark testove
+├── docs/results/         # Spremljeni rezultati (indexes_report.txt, cache_benchmark.csv)
+├── docker-compose.yml    # Definicija servisa, mreža i volumena
+└── README.md
+```
+
+## Preduvjeti i potrebni resursi
+
+- **Softver:** Git, Docker i Docker Compose v2 (`docker compose`).
+- **Mreža i portovi:** Slobodni lokalni portovi za API, MongoDB i Redis (provjeri točne mapirane portove u `docker-compose.yml`).
+- **Hardver (orijentacijski):** Dovoljno RAM-a i diska za MongoDB 7.0, Redis i generirani dataset (za veće benchmark setove preporučuje se barem 4 GB slobodnog RAM-a i nekoliko GB prostora na disku).
+
+## Postavljanje konfiguracije
+
+1. Kloniraj repozitorij i uđi u mapu projekta:
+
+   ```bash
+   git clone [https://github.com/nikolinabioksic/elearning-analytics.git](https://github.com/nikolinabioksic/elearning-analytics.git)
+   cd elearning-analytics
+   ```
+
+2. Ako `docker-compose.yml` koristi varijable okruženja (`.env`), pripremi ih prije pokretanja (npr. kopiranjem predloška ako postoji ili provjerom zadanih vrijednosti u `docker-compose.yml`). Ne *commitaj* tajne ključeve ni produkcijske lozinke.
+
+## Pokretanje i inicijalizacija
+
+1. Izgradi slike i pokreni servise u pozadini:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+2. Provjeri status kontejnera:
+
+   ```bash
+   docker compose ps
+   ```
+
+3. Potvrdi da je API dostupan:
+
+   ```bash
+   curl -i http://localhost:8000/health
+   ```
+
+   *(Prilagodi port `8000` ako `docker-compose.yml` mapira drugi port.)*
+
+4. Inicijalizacija podataka i indeksa (pokreni skripte iz `scripts/` prema stvarnim nazivima datoteka u repozitoriju, npr. za generiranje podataka i kreiranje indeksa).
+
+## Primjeri korištenja
+
+- **Upis nove aktivnosti (uz invalidaciju predmemorije):**
+
+  ```bash
+  curl -X POST http://localhost:8000/activities \
+    -H "Content-Type: application/json" \
+    -d '{"student_id": "s1", "course_id": "c1", "activity_type": "view"}'
+  ```
+
+- **Dohvat analitike aktivnosti po kolegiju (prvi poziv `MISS`, ponovljeni `HIT`):**
+
+  ```bash
+  curl -i "http://localhost:8000/analytics/course-activity?course_id=c1"
+  ```
+
+- **Rezultati kvizova i neaktivni studenti:**
+
+  ```bash
+  curl -s "http://localhost:8000/analytics/quiz-performance"
+  curl -s "http://localhost:8000/analytics/inactive-students"
+  ```
+
+## Postupak izvođenja testnih scenarija
+
+1. **Benchmark indeksiranja u MongoDB-u:** Pokreni skriptu za mjerenje indeksa iz `scripts/` i usporedi izlaz s `docs/results/indexes_report.txt` (očekivano: smanjenje `totalDocsExamined` za ~5,9× nakon indeksiranja).
+2. **Benchmark predmemorije i invalidacije:** Pokreni skriptu za mjerenje predmemorije iz `scripts/` i usporedi s `docs/results/cache_benchmark.csv` (provjera *warm hit*-a i invalidacije nakon `POST /activities`).
+3. **Test *graceful fallback*-a pri padu Redisa:**
+
+   ```bash
+   docker compose stop redis
+   curl -i "http://localhost:8000/analytics/course-activity?course_id=c1"
+   docker compose start redis
+   ```
+
+   Očekivano: API i dalje odgovara `200 OK` uz zaglavlje `X-Cache: BYPASS-REDIS-DOWN`[cite: 3].
+
+## Gašenje sustava
+
+- Zaustavi i ukloni kontejnere i mrežu (zadržava volumene/podatke):
+
+  ```bash
+  docker compose down
+  ```
+
+- Za potpuno čišćenje uključujući volumene (svježi start od nule):
+
+  ```bash
+  docker compose down -v
+  ```
