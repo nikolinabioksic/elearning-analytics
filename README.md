@@ -1,14 +1,14 @@
 # E-Learning Analytics (FastAPI + MongoDB + Redis)
 
-Kontejnerizirani sustav za analitiku e-learning aktivnosti izgrađen s **FastAPI**, **MongoDB 7.0** i **Redis 7.2-alpine**. Sustav podržava agregacijske upite, složene indekse, *cache-aside* predmemoriranje s TTL-om i invalidacijom verzijom ključa te *graceful fallback* mehanizam pri prekidu rada Redisa[cite: 3, 7].
+Kontejnerizirani sustav za analitiku e-learning aktivnosti izgrađen s **FastAPI**, **MongoDB 7.0** i **Redis 7.2-alpine**. Sustav podržava agregacijske upite, složene indekse, *cache-aside* predmemoriranje s TTL-om i invalidacijom verzijom ključa te *graceful fallback* mehanizam pri prekidu rada Redisa.
 
 ## Opis arhitekture
 
 Sustav se sastoji od tri servisa orkestrirana putem `docker-compose.yml`:
 
-- **API (`app/main.py` — FastAPI):** Izlaže endpointe `POST /activities`, `GET /health`, `GET /analytics/course-activity`, `GET /analytics/quiz-performance` i `GET /analytics/inactive-students`[cite: 3].
-- **Baza podataka (`elearning_mongo` — MongoDB 7.0):** Pohranjuje zapise aktivnosti (uključujući skupove testnih podataka do 500k zapisa) te izvršava agregacije i indeksirane upite[cite: 3].
-- **Predmemorija (`elearning_redis` — Redis 7.2-alpine):** Smanjuje latenciju ponavljanih upita (*warm hit*), briše/invalidira zastarjele ključeve nakon `POST /activities` i vraća zaglavlje `X-Cache` (`MISS`, `HIT`, `BYPASS-REDIS-DOWN`)[cite: 3].
+- **API (`app/main.py` — FastAPI):** Izlaže endpointe `POST /activities`, `GET /health`, `GET /analytics/course-activity`, `GET /analytics/quiz-performance` i `GET /analytics/inactive-students`.
+- **Baza podataka (`elearning_mongo` — MongoDB 7.0):** Pohranjuje zapise aktivnosti (uključujući skupove testnih podataka do 500k zapisa) te izvršava agregacije i indeksirane upite.
+- **Predmemorija (`elearning_redis` — Redis 7.2-alpine):** Smanjuje latenciju ponavljanih upita (*warm hit*), briše/invalidira zastarjele ključeve nakon `POST /activities` i vraća zaglavlje `X-Cache` (`MISS`, `HIT`, `BYPASS-REDIS-DOWN`).
 
 Struktura repozitorija:
 
@@ -97,7 +97,7 @@ elearning-analytics/
    docker compose start redis
    ```
 
-   Očekivano: API i dalje odgovara `200 OK` uz zaglavlje `X-Cache: BYPASS-REDIS-DOWN`[cite: 3].
+   Očekivano: API i dalje odgovara `200 OK` uz zaglavlje `X-Cache: BYPASS-REDIS-DOWN`.
 
 ## Gašenje sustava
 
