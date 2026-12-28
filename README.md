@@ -8,7 +8,11 @@ Sustav se sastoji od tri servisa orkestrirana putem `docker-compose.yml`:
 
 - **API (`app/main.py` — FastAPI):** Izlaže endpointe `POST /activities`, `GET /health`, `GET /analytics/course-activity`, `GET /analytics/quiz-performance` i `GET /analytics/inactive-students`.
 - **Baza podataka (`elearning_mongo` — MongoDB 7.0):** Pohranjuje zapise aktivnosti (uključujući skupove testnih podataka do 500k zapisa) te izvršava agregacije i indeksirane upite.
-- **Predmemorija (`elearning_redis` — Redis 7.2-alpine):** Smanjuje latenciju ponavljanih upita (*warm hit*), briše/invalidira zastarjele ključeve nakon `POST /activities` i vraća zaglavlje `X-Cache` (`MISS`, `HIT`, `BYPASS-REDIS-DOWN`).
+- **Predmemorija (`elearning_redis` — Redis 7.2-alpine):** Smanjuje latenciju ponavljanih upita (*warm hit*), invalidira zastarjele ključeve nakon `POST /activities` i vraća zaglavlje `X-Cache` (`MISS`, `HIT`, `BYPASS-REDIS-DOWN`).
+
+### Dokumentni model i obrazloženje
+
+Zapisi o aktivnostima studenata pohranjuju se u dokumentnoj kolekciji u MongoDB-u (npr. `student_id`, `course_id`, `activity_type`, `timestamp` i metapodaci specifični za aktivnost). Ugrađivanje (embedding) koristi se za male, fiksne metapodatke povezane uz sam događaj kako bi se agregacijski upiti izvodili u jednom prolazu bez skupih spajanja, dok se identifikatori entiteta (`student_id`, `course_id`) vode kao reference/ključevi kako bi se izbjegla dupliciranja i rast dokumenata.
 
 Struktura repozitorija:
 
@@ -36,7 +40,7 @@ elearning-analytics/
    cd elearning-analytics
    ```
 
-2. Ako `docker-compose.yml` koristi varijable okruženja (`.env`), pripremi ih prije pokretanja (npr. kopiranjem predloška ako postoji ili provjerom zadanih vrijednosti u `docker-compose.yml`). Ne *commitaj* tajne ključeve ni produkcijske lozinke.
+2. Ako `docker-compose.yml` koristi varijable okruženja (`.env`), pripremi ih prije pokretanja prema predlošku ili zadanim vrijednostima u `docker-compose.yml`. Ne *commitaj* tajne ključeve ni produkcijske lozinke.
 
 ## Pokretanje i inicijalizacija
 
@@ -60,7 +64,7 @@ elearning-analytics/
 
    *(Prilagodi port `8000` ako `docker-compose.yml` mapira drugi port.)*
 
-4. Inicijalizacija podataka i indeksa (pokreni skripte iz `scripts/` prema stvarnim nazivima datoteka u repozitoriju, npr. za generiranje podataka i kreiranje indeksa).
+4. Inicijalizacija podataka i indeksa: pokreni odgovarajuće skripte iz `scripts/` (npr. generator sintetičkih podataka i skriptu za kreiranje indeksa — provjeri točne nazive datoteka u mapi `scripts/`).
 
 ## Primjeri korištenja
 
@@ -97,13 +101,11 @@ elearning-analytics/
    docker compose start redis
    ```
 
-   Očekivano: API i dalje odgovara `200 OK` uz zaglavlje `X-Cache: BYPASS-REDIS-DOWN`.
+   Očekivano: API i dalje odgovara `200 OK` uz zaglavlje `X-Cache: BYPASS-REDIS-DOWN` *(provjeri naziv Redis servisa u `docker-compose.yml` ako se razlikuje od `redis`)*.
 
 ## Gašenje sustava
 
-- Zaustavi i ukloni kontejnere i mrežu (zadržava volumene/podatke):
-
-  ```bash
+- Zaustavi i ukloni kontejnere i mrežu (zadržava volumene/podatke)
   docker compose down
   ```
 
