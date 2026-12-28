@@ -36,8 +36,8 @@ elearning-analytics/
 1. Kloniraj repozitorij i uđi u mapu projekta:
 
    ```bash
-   git clone [https://github.com/nikolinabioksic/elearning-analytics.git](https://github.com/nikolinabioksic/elearning-analytics.git)
-   cd elearning-analytics
+      git clone https://github.com/nikolinabioksic/elearning-analytics.git
+      cd elearning-analytics
    ```
 
 2. Ako `docker-compose.yml` koristi varijable okruženja (`.env`), pripremi ih prije pokretanja prema predlošku ili zadanim vrijednostima u `docker-compose.yml`. Ne *commitaj* tajne ključeve ni produkcijske lozinke.
