@@ -59,6 +59,45 @@ def get_version(key: str) -> tuple[str, bool]:
         return "no-redis", False
 
 
+def mark_dirty_in_mongo(course_id: str) -> None:
+    """Bilježi da je došlo do upisa dok Redis nije bio dostupan."""
+    try:
+        now = datetime.now(timezone.utc)
+        db.cache_dirty.update_one(
+            {"_id": f"course:{course_id}"},
+            {"$set": {"dirty": True, "updatedAt": now}},
+            upsert=True,
+        )
+        db.cache_dirty.update_one(
+            {"_id": "global:activities"},
+            {"$set": {"dirty": True, "updatedAt": now}},
+            upsert=True,
+        )
+    except PyMongoError:
+        pass
+
+
+def get_synced_version(version_key: str, dirty_doc_id: str) -> tuple[str, bool]:
+    """Vraća (verzija, redis_dostupan); nakon oporavka Redisa inkrementira dirty verzije."""
+    ver, redis_up = get_version(version_key)
+    if not redis_up:
+        return ver, False
+
+    try:
+        dirty_doc = db.cache_dirty.find_one({"_id": dirty_doc_id, "dirty": True})
+        if dirty_doc:
+            new_ver = str(redis_client.incr(version_key))
+            db.cache_dirty.update_one(
+                {"_id": dirty_doc_id},
+                {"$set": {"dirty": False, "syncedAt": datetime.now(timezone.utc)}},
+            )
+            return new_ver, True
+    except (PyMongoError, redis.RedisError):
+        pass
+
+    return ver, True
+
+
 def cache_get(key: str) -> tuple[Optional[Any], str]:
     """Čita iz Redisa; vraća (podaci, status)."""
     try:
@@ -86,6 +125,7 @@ def invalidate_on_write(course_id: str) -> str:
         pipe.execute()
         return "invalidated"
     except redis.RedisError:
+        mark_dirty_in_mongo(course_id)
         return "bypassed-redis-down"
 
 
@@ -140,7 +180,7 @@ def course_activity(
     date_to: Optional[datetime] = None,
     bypass_cache: bool = False,
 ):
-    ver, redis_up = get_version(f"course_ver:{course_id}")
+    ver, redis_up = get_synced_version(f"course_ver:{course_id}", f"course:{course_id}")
     cache_key = (
         f"analytics:course_activity:{course_id}:v{ver}:"
         f"{date_from.isoformat() if date_from else 'min'}:{date_to.isoformat() if date_to else 'max'}"
@@ -222,7 +262,7 @@ def quiz_performance(
     course_id: str = Query(..., min_length=1),
     bypass_cache: bool = False,
 ):
-    ver, redis_up = get_version(f"course_ver:{course_id}")
+    ver, redis_up = get_synced_version(f"course_ver:{course_id}", f"course:{course_id}")
     cache_key = f"analytics:quiz_perf:{course_id}:v{ver}"
 
     if not bypass_cache and redis_up:
@@ -301,7 +341,7 @@ def inactive_students(
     days: int = Query(default=14, ge=1, le=365),
     bypass_cache: bool = False,
 ):
-    ver, redis_up = get_version("activities_ver")
+    ver, redis_up = get_synced_version("activities_ver", "global:activities")
     cache_key = f"analytics:inactive_students:days{days}:v{ver}"
 
     if not bypass_cache and redis_up:
