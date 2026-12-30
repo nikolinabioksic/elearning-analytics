@@ -1,4 +1,4 @@
-timestamp_utc,dataset_size,course_id,no_cache_avg_ms,no_cache_p50_ms,cold_miss_ms,warm_hit_avg_ms,warm_hit_p50_ms,after_post_cache_header
+timestamp_utc,dataset_size,course_id,no_cache_avg_ms,no_cache_p50_ms,cold_miss_ms,cold_cache_header,warm_hit_avg_ms,warm_hit_p50_ms,cache_write_status,after_post_ms,after_post_cache_header,q1_attempts_before,q1_attempts_after,q1_avg_before,q1_avg_after,data_updated
 2026-12-28T17:49:03.042426+00:00,10000,CS101,33.99,30.85,26.45,16.06,8.42,MISS
 2026-12-30T17:16:26.780578+00:00,10000,CS101,50.88,16.17,16.08,MISS,22.74,29.68,invalidated,16.29,MISS,179,180,62.77,62.98,True
 2026-12-30T17:17:56.056005+00:00,100000,CS101,35.26,31.23,20.83,HIT,18.03,11.54,invalidated,36.75,MISS,180,180,62.98,62.98,False
