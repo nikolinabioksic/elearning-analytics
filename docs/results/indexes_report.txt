@@ -1,11 +1,11 @@
-Ukupno dokumenata u 'activities': 500000
+Ukupno dokumenata u 'activities': 10000
 
 === PRIJE INDEKSIRANJA ===
-course_activity: executionTimeMillis=561 | totalDocsExamined=500000 | totalKeysExamined=0 | nReturned=84997
-quiz_performance: executionTimeMillis=None | totalDocsExamined=None | totalKeysExamined=None | nReturned=None
-inactive_students: executionTimeMillis=None | totalDocsExamined=None | totalKeysExamined=None | nReturned=None
+course_activity: executionTimeMillis=11 | totalDocsExamined=10000 | totalKeysExamined=0 | nReturned=1682 | plan=PROJECTION_SIMPLE->COLLSCAN
+quiz_performance: executionTimeMillis=9 | totalDocsExamined=10000 | totalKeysExamined=0 | nReturned=524 | plan=PROJECTION_DEFAULT->COLLSCAN
+inactive_students: executionTimeMillis=24 | totalDocsExamined=10000 | totalKeysExamined=0 | nReturned=10000 | plan=PROJECTION_SIMPLE->COLLSCAN
 
 === NAKON INDEKSIRANJA ===
-course_activity: executionTimeMillis=413 | totalDocsExamined=84996 | totalKeysExamined=84996 | nReturned=84996
-quiz_performance: executionTimeMillis=None | totalDocsExamined=None | totalKeysExamined=None | nReturned=None
-inactive_students: executionTimeMillis=None | totalDocsExamined=None | totalKeysExamined=None | nReturned=None
+course_activity: executionTimeMillis=9 | totalDocsExamined=1682 | totalKeysExamined=1682 | nReturned=1682 | plan=PROJECTION_SIMPLE->FETCH->IXSCAN
+quiz_performance: executionTimeMillis=4 | totalDocsExamined=524 | totalKeysExamined=524 | nReturned=524 | plan=PROJECTION_DEFAULT->FETCH->IXSCAN
+inactive_students: executionTimeMillis=23 | totalDocsExamined=10000 | totalKeysExamined=0 | nReturned=10000 | plan=PROJECTION_SIMPLE->COLLSCAN
